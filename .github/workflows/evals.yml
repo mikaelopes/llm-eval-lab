@@ -1,0 +1,65 @@
+name: evals
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  unit:
+    name: Layer 0 · deterministic tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pytest
+      - run: pytest tests/unit -q
+
+  promptfoo:
+    name: Layer 1 · promptfoo (functional, grounding, red team)
+    needs: unit
+    runs-on: ubuntu-latest
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Skip when no API key is configured
+        if: env.ANTHROPIC_API_KEY == ''
+        run: echo "::notice::ANTHROPIC_API_KEY not set, skipping LLM evals"
+      - if: env.ANTHROPIC_API_KEY != ''
+        run: pip install -r requirements.txt
+      - name: Run evals
+        if: env.ANTHROPIC_API_KEY != ''
+        working-directory: evals/promptfoo
+        run: |
+          mkdir -p output
+          npx --yes promptfoo@latest eval -c promptfooconfig.yaml --no-cache -o output/results.json -o output/report.html
+      - uses: actions/upload-artifact@v4
+        if: always() && env.ANTHROPIC_API_KEY != ''
+        with:
+          name: promptfoo-report
+          path: evals/promptfoo/output/
+
+  deepeval:
+    name: Layer 2 · DeepEval metrics (faithfulness, relevancy, policy)
+    needs: unit
+    runs-on: ubuntu-latest
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      DEEPEVAL_TELEMETRY_OPT_OUT: 'YES'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: pytest evals/deepeval -v

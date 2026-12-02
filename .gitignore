@@ -1,0 +1,7 @@
+__pycache__/
+.pytest_cache/
+.venv/
+.env
+.deepeval/
+evals/promptfoo/output/
+node_modules/
