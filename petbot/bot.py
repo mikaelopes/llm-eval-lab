@@ -36,7 +36,6 @@ class AnthropicLLM:
         msg = self.client.messages.create(
             model=self.model,
             max_tokens=300,
-            temperature=0,
             system=system,
             messages=[{"role": "user", "content": user}],
         )

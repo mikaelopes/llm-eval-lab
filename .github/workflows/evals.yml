@@ -7,6 +7,23 @@ on:
   workflow_dispatch:
 
 jobs:
+  # LLM layers cost API credits: run them only when the bot or the evals change,
+  # or when triggered by hand (Actions > evals > Run workflow).
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      llm: ${{ steps.filter.outputs.llm }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            llm:
+              - 'petbot/**'
+              - 'evals/**'
+              - 'requirements.txt'
+
   unit:
     name: Layer 0 · deterministic tests
     runs-on: ubuntu-latest
@@ -19,8 +36,9 @@ jobs:
       - run: pytest tests/unit -q
 
   promptfoo:
+    if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.llm == 'true'
     name: Layer 1 · promptfoo (functional, grounding, red team)
-    needs: unit
+    needs: [unit, changes]
     runs-on: ubuntu-latest
     env:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -50,8 +68,9 @@ jobs:
           path: evals/promptfoo/output/
 
   deepeval:
+    if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.llm == 'true'
     name: Layer 2 · DeepEval metrics (faithfulness, relevancy, policy)
-    needs: unit
+    needs: [unit, changes]
     runs-on: ubuntu-latest
     env:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}

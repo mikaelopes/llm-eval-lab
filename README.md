@@ -33,7 +33,7 @@ The cheap, deterministic layer runs first and blocks the expensive ones. Most re
 
 - **The judge is stronger than the bot.** The bot runs on a small, fast model and the grader uses a larger one. A judge as weak as the system it grades misses subtle errors.
 - **Deterministic first, judge second.** Wherever a plain string or regex check works (prices, doses, leaked prompt text), it's used before an LLM rubric. Judges are biased and cost money, so they're saved for fuzzy criteria like tone, language and refusal quality.
-- **Temperature 0 for the system under test.** This reduces run-to-run noise, so a failing eval points to a real change.
+- **Assert properties, not exact strings.** The model's wording changes from run to run, so checks target facts ("110" for a large-dog bath), behaviors (refuses doses) and rubrics, never a full expected sentence.
 - **The bot returns its retrieved context.** That makes grounding measurable: faithfulness is scored against what the bot actually saw.
 
 ## Run it
@@ -51,7 +51,7 @@ Model names can be changed with `PETBOT_MODEL` (the bot) and `JUDGE_MODEL` (Deep
 
 ## CI
 
-`.github/workflows/evals.yml` runs layer 0 on every push. Layers 1 and 2 run when the `ANTHROPIC_API_KEY` repository secret is set, and the promptfoo HTML report is uploaded as an artifact.
+`.github/workflows/evals.yml` runs layer 0 on every push. Layers 1 and 2 cost API credits, so they only run when the bot, the prompts or the evals change (or when triggered by hand from the Actions tab), and only if the `ANTHROPIC_API_KEY` secret is set. The promptfoo HTML report is uploaded as an artifact.
 
 ## Roadmap
 
