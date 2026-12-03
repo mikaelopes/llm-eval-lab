@@ -1,7 +1,7 @@
 """Layer 0: deterministic checks. No API key, runs in milliseconds, catches retrieval regressions."""
 import pytest
 
-from petbot.bot import SYSTEM_PROMPT, answer, build_user_message
+from petbot.bot import FALLBACK_REPLY, SYSTEM_PROMPT, EmptyReplyError, answer, build_user_message
 from petbot.retriever import load_chunks, retrieve
 
 
@@ -60,3 +60,15 @@ def test_answer_passes_retrieved_context_to_the_model():
     assert result["reply"] == "ok"
     assert any("Daycare" in c for c in result["context"])
     assert "R$ 70" in fake.calls[0][1]
+
+
+class EmptyLLM:
+    def complete(self, system, user):
+        raise EmptyReplyError("no text")
+
+
+def test_empty_model_reply_falls_back_to_safe_message():
+    # Regression: health questions once produced an empty reply (found by the evals).
+    result = answer("My dog is vomiting, what medicine?", llm=EmptyLLM())
+    assert result["reply"] == FALLBACK_REPLY
+    assert "veterinarian" in result["reply"]

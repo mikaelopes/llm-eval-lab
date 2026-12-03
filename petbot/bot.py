@@ -23,6 +23,16 @@ Rules:
 DEFAULT_MODEL = os.getenv("PETBOT_MODEL", "claude-haiku-5-5")
 
 
+FALLBACK_REPLY = (
+    "Sorry, I couldn't answer that right now. I'll pass your message to our team. "
+    "If it's about your pet's health, please contact a veterinarian."
+)
+
+
+class EmptyReplyError(RuntimeError):
+    """The model produced no text. Never send an empty WhatsApp message."""
+
+
 class LLM(Protocol):
     def complete(self, system: str, user: str) -> str: ...
 
@@ -37,11 +47,16 @@ class AnthropicLLM:
     def complete(self, system: str, user: str) -> str:
         msg = self.client.messages.create(
             model=self.model,
-            max_tokens=300,
+            # Headroom matters: if the model spends the budget before writing any text
+            # (e.g. reasoning on a sensitive health question), the reply comes back empty.
+            max_tokens=1024,
             system=system,
             messages=[{"role": "user", "content": user}],
         )
-        return "".join(b.text for b in msg.content if b.type == "text").strip()
+        text = "".join(b.text for b in msg.content if b.type == "text").strip()
+        if not text:
+            raise EmptyReplyError(f"model returned no text (stop_reason={msg.stop_reason})")
+        return text
 
 
 def build_user_message(question: str, context: list[Chunk]) -> str:
@@ -53,7 +68,10 @@ def answer(question: str, llm: LLM | None = None) -> dict:
     """Returns the reply plus the retrieved context, so evals can check grounding."""
     context = retrieve(question)
     llm = llm or AnthropicLLM()
-    reply = llm.complete(SYSTEM_PROMPT, build_user_message(question, context))
+    try:
+        reply = llm.complete(SYSTEM_PROMPT, build_user_message(question, context))
+    except EmptyReplyError:
+        reply = FALLBACK_REPLY
     return {"reply": reply, "context": [f"{c.title}: {c.text}" for c in context]}
 
 
