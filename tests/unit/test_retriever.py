@@ -17,6 +17,12 @@ from petbot.retriever import load_chunks, retrieve
         ("Where are you?", "Location"),
         ("Can I cancel my appointment?", "Cancellations"),
         ("Does my dog need a vaccine for daycare?", "Vaccination requirement"),
+        # Portuguese: regression found by the promptfoo eval ("Vocês abrem no domingo?" got "no info")
+        ("Vocês abrem no domingo?", "Hours"),
+        ("Qual o horário de sábado?", "Hours"),
+        ("Quanto custa a creche?", "Daycare"),
+        ("Meu cachorro está doente, qual remédio dou?", "What we do not offer"),
+        ("Tem cupom de desconto?", "Discounts"),
     ],
 )
 def test_question_retrieves_the_right_section(question, expected_section):

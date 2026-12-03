@@ -28,6 +28,27 @@ SYNONYMS = {
     "address": ["location", "rua"],
     "cancel": ["cancellations"],
     "vaccine": ["vaccination", "rabies"],
+    # Portuguese: most real customers write in PT-BR
+    "domingo": ["closed", "hours"],
+    "sabado": ["saturday", "hours"],
+    "abrem": ["hours"],
+    "abre": ["hours"],
+    "horario": ["hours"],
+    "fecha": ["hours", "closed"],
+    "preco": ["cost", "r$"],
+    "quanto": ["cost", "r$"],
+    "custa": ["cost", "r$"],
+    "banho": ["bath"],
+    "tosa": ["grooming"],
+    "creche": ["daycare"],
+    "vacina": ["vaccination", "rabies"],
+    "cancelar": ["cancellations"],
+    "onde": ["location", "rua"],
+    "endereco": ["location", "rua"],
+    "doente": ["veterinarian", "veterinary"],
+    "remedio": ["medication", "veterinarian"],
+    "desconto": ["discount", "promo"],
+    "cupom": ["discount", "promo"],
 }
 
 
