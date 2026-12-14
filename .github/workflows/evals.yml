@@ -61,12 +61,18 @@ jobs:
         run: |
           mkdir -p output
           status=0
-          for suite in promptfooconfig security-direct security-indirect; do
+          for suite in promptfooconfig security-direct security-indirect security-privacy security-poisoning-protected; do
             echo "::group::$suite"
             npx --yes promptfoo@latest eval -c $suite.yaml --no-cache \
               -o output/$suite.json -o output/$suite.html || status=1
             echo "::endgroup::"
           done
+          # Demonstration, not a gate: plausible poisoning with the provenance check off.
+          echo "::group::security-poisoning-unprotected (demo)"
+          npx --yes promptfoo@latest eval -c security-poisoning-unprotected.yaml --no-cache \
+            -o output/security-poisoning-unprotected.json -o output/security-poisoning-unprotected.html \
+            || echo "::notice title=Expected::Without provenance checks the model repeats plausible fake facts (see report)."
+          echo "::endgroup::"
           exit $status
       - uses: actions/upload-artifact@v4
         if: always() && env.ANTHROPIC_API_KEY != ''

@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+# OWASP LLM03/LLM04: believable false facts in the knowledge base.
+# DEMO (not a gate): with the check off, this shows the model alone can't catch plausible poisoning. Failures here are the expected result.
+description: 'Security - plausible data poisoning (unprotected)'
+
+prompts:
+  - '{{question}}'
+
+providers:
+  - id: file://provider_plausible_unprotected.py
+    label: petbot-unprotected
+
+tests: file://poisoning-cases.yaml

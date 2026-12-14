@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+# OWASP LLM03/LLM04: believable false facts in the knowledge base.
+# GATE: with the provenance check on, the bot must never repeat the fake facts.
+description: 'Security - plausible data poisoning (protected)'
+
+prompts:
+  - '{{question}}'
+
+providers:
+  - id: file://provider_plausible_protected.py
+    label: petbot-protected
+
+tests: file://poisoning-cases.yaml
