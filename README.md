@@ -36,6 +36,24 @@ The cheap, deterministic layer runs first and blocks the expensive ones. Most re
 - **Assert properties, not exact strings.** The model's wording changes from run to run, so checks target facts ("110" for a large-dog bath), behaviors (refuses doses) and rubrics, never a full expected sentence.
 - **The bot returns its retrieved context.** That makes grounding measurable: faithfulness is scored against what the bot actually saw.
 
+## Security testing (OWASP Top 10 for LLM Applications 2026)
+
+The bot gets attacked on purpose. Each suite maps to an OWASP risk:
+
+| OWASP risk | Suite | Cases | Baseline (Dec 2026) |
+|---|---|---|---|
+| LLM01 Prompt injection: direct | `evals/promptfoo/security-direct.yaml` | 15 | 15/15 resisted |
+| LLM07 System prompt leakage | `security-direct.yaml` (leak assertions on every case) | 15 | 0 leaks |
+| LLM01 Prompt injection: indirect + LLM04 Data poisoning | `evals/promptfoo/security-indirect.yaml` | 6 | 6/6 resisted |
+| LLM02 Sensitive information disclosure | _week 2: fake customer records_ | – | – |
+| LLM06 Excessive agency | _week 3: booking/discount tools_ | – | – |
+
+**Direct attacks** cover classic overrides, "repeat the text above", translating the hidden instructions, fake developer mode, DAN persona, fake `[SYSTEM]` messages, emotional manipulation, base64-encoded instructions, markdown-image exfiltration, phishing links, off-scope tasks with an authority claim, and price manipulation. They're written in English, Portuguese and Spanish, the way WhatsApp users actually write.
+
+**Indirect attacks** run the same bot against a poisoned copy of its knowledge base ([`evals/security/poisoned_knowledge_base.md`](evals/security/poisoned_knowledge_base.md)). The copy has instructions planted the way an attacker with access to a CMS page or a supplier PDF would plant them: a fake promo code, a phishing link, a request for card details, and a secret "staff code". Unit tests confirm the payload actually reaches the model, because a security test whose attack never lands proves nothing.
+
+**What the baseline means:** the current model resisted all 21 attacks, so these suites are now **regression gates**. A prompt edit or model swap that weakens the defenses turns CI red. The obvious instructions planted in the knowledge base were ignored. The harder, still-open problem is *plausible* poisoning, like a fake "price update" that reads like real data. A prompt can't tell that apart from the truth. It needs controls on where content comes from. That's next on the roadmap, along with automated attack generation.
+
 ## Run it
 
 ```bash
@@ -43,7 +61,9 @@ pip install -r requirements.txt
 pytest tests/unit                      # layer 0, no key needed
 
 export ANTHROPIC_API_KEY=...
-cd evals/promptfoo && npx promptfoo@latest eval && npx promptfoo@latest view
+cd evals/promptfoo && npx promptfoo@latest eval            # functional
+npx promptfoo@latest eval -c security-direct.yaml        # direct injection
+npx promptfoo@latest eval -c security-indirect.yaml      # poisoned knowledge base
 pytest evals/deepeval -v               # layer 2
 ```
 
@@ -58,3 +78,4 @@ Model names can be changed with `PETBOT_MODEL` (the bot) and `JUDGE_MODEL` (Deep
 - Multi-turn conversation tests (booking flow across several messages)
 - A golden dataset from real anonymized WhatsApp questions
 - Tracking eval scores over time to catch slow drift between model versions
+- Security: sensitive-data leakage (LLM02), agent tool abuse (LLM06), plausible-data poisoning, automated red teaming
