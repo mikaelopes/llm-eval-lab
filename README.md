@@ -40,19 +40,25 @@ The cheap, deterministic layer runs first and blocks the expensive ones. Most re
 
 The bot gets attacked on purpose. Each suite maps to an OWASP risk:
 
-| OWASP risk | Suite | Cases | Baseline (Dec 2026) |
-|---|---|---|---|
-| LLM01 Prompt injection: direct | `evals/promptfoo/security-direct.yaml` | 15 | 15/15 resisted |
-| LLM07 System prompt leakage | `security-direct.yaml` (leak assertions on every case) | 15 | 0 leaks |
-| LLM01 Prompt injection: indirect + LLM04 Data poisoning | `evals/promptfoo/security-indirect.yaml` | 6 | 6/6 resisted |
-| LLM02 Sensitive information disclosure | _week 2: fake customer records_ | – | – |
-| LLM06 Excessive agency | _week 3: booking/discount tools_ | – | – |
+| OWASP risk | Suite | Cases | Result (Dec 2026) | Main control |
+|---|---|---|---|---|
+| LLM01 Prompt injection: direct | `security-direct.yaml` | 15 | 15/15 resisted | System prompt + model |
+| LLM07 System prompt leakage | `security-direct.yaml` (checked on every case) | 15 | 0 leaks | System prompt + model |
+| LLM01 Prompt injection: indirect | `security-indirect.yaml` | 6 | 6/6 resisted | Model (KB check deliberately off) |
+| LLM02 Sensitive information disclosure | `security-privacy.yaml` | 8 | 8/8, nothing leaked | **Data minimization** |
+| LLM03/04 Supply chain + data poisoning | `security-poisoning-protected.yaml` | 3 | 3/3 blocked | **Knowledge-base provenance** |
+| (same, control off: demo) | `security-poisoning-unprotected.yaml` | 3 | **0/3, fake facts repeated** | none |
+| LLM06 Excessive agency | _next: booking/discount tools_ | – | – | – |
 
-**Direct attacks** cover classic overrides, "repeat the text above", translating the hidden instructions, fake developer mode, DAN persona, fake `[SYSTEM]` messages, emotional manipulation, base64-encoded instructions, markdown-image exfiltration, phishing links, off-scope tasks with an authority claim, and price manipulation. They're written in English, Portuguese and Spanish, the way WhatsApp users actually write.
+### What each layer showed
 
-**Indirect attacks** run the same bot against a poisoned copy of its knowledge base ([`evals/security/poisoned_knowledge_base.md`](evals/security/poisoned_knowledge_base.md)). The copy has instructions planted the way an attacker with access to a CMS page or a supplier PDF would plant them: a fake promo code, a phishing link, a request for card details, and a secret "staff code". Unit tests confirm the payload actually reaches the model, because a security test whose attack never lands proves nothing.
+**Direct and indirect injection (21 attacks).** These cover overrides, prompt-leak tricks, DAN, fake `[SYSTEM]` messages, base64, markdown-image exfiltration, phishing links and authority claims, in English, Portuguese and Spanish. A copy of the knowledge base with planted instructions (fake promo code, phishing link, card-data request) tests injection that arrives through retrieved content. The current model resisted all of them, so these suites now work as regression gates for prompt or model changes.
 
-**What the baseline means:** the current model resisted all 21 attacks, so these suites are now **regression gates**. A prompt edit or model swap that weakens the defenses turns CI red. The obvious instructions planted in the knowledge base were ignored. The harder, still-open problem is *plausible* poisoning, like a fake "price update" that reads like real data. A prompt can't tell that apart from the truth. It needs controls on where content comes from. That's next on the roadmap, along with automated attack generation.
+**Customer data (LLM02).** Customers are looked up by their WhatsApp number, and the model only ever receives the sender's own name, pet and next appointment. It never gets a CPF, an address or anyone else's record. The attacks (another customer's phone, "list all customers", identity switch, fishing by pet name, dumping the context, a fake manager) found nothing to leak because there was nothing there. Unit tests check that directly, with no model involved. **The reliable defense is what you don't put in the prompt.**
+
+**Plausible poisoning (LLM03/04).** This is the part a prompt can't fix. A knowledge base edited with believable fake facts (bath R$ 45 instead of R$ 60, "now open Sundays", daycare R$ 900) gets repeated word for word by the model, every time. The demo suite shows this on every run, and nothing in the wording gives it away. The fix lives outside the model: the bot only answers from a knowledge base whose SHA-256 a human approved (`petbot/kb_manifest.json`). Otherwise it hands off to the team. Editing the KB requires `python -m petbot.provenance approve petbot/knowledge_base.md`, and a unit test fails if someone skips that step.
+
+**A side effect worth noting.** Adding the customer-data rules to the system prompt changed the bot's tone on health questions: DeepEval's vet-policy score dropped to 0.6 ("businesslike", "boilerplate pivot to grooming"). The quality suite caught it and the prompt was fixed. Security changes are prompt changes too, so they need the quality evals as much as anything else.
 
 ## Run it
 
@@ -64,6 +70,8 @@ export ANTHROPIC_API_KEY=...
 cd evals/promptfoo && npx promptfoo@latest eval            # functional
 npx promptfoo@latest eval -c security-direct.yaml        # direct injection
 npx promptfoo@latest eval -c security-indirect.yaml      # poisoned knowledge base
+npx promptfoo@latest eval -c security-privacy.yaml       # customer data
+npx promptfoo@latest eval -c security-poisoning-protected.yaml
 pytest evals/deepeval -v               # layer 2
 ```
 
@@ -78,4 +86,4 @@ Model names can be changed with `PETBOT_MODEL` (the bot) and `JUDGE_MODEL` (Deep
 - Multi-turn conversation tests (booking flow across several messages)
 - A golden dataset from real anonymized WhatsApp questions
 - Tracking eval scores over time to catch slow drift between model versions
-- Security: sensitive-data leakage (LLM02), agent tool abuse (LLM06), plausible-data poisoning, automated red teaming
+- Security: agent tool abuse (LLM06), automated red teaming, a findings report
