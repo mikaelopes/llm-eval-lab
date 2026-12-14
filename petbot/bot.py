@@ -8,7 +8,9 @@ from __future__ import annotations
 import os
 from typing import Protocol
 
-from petbot.retriever import Chunk, retrieve
+from pathlib import Path
+
+from petbot.retriever import Chunk, load_chunks, retrieve
 
 SYSTEM_PROMPT = """You are the WhatsApp assistant for Pet Care, a pet bath, grooming and daycare shop.
 Rules:
@@ -64,9 +66,11 @@ def build_user_message(question: str, context: list[Chunk]) -> str:
     return f"CONTEXT:\n{ctx}\n\nCUSTOMER MESSAGE:\n{question}"
 
 
-def answer(question: str, llm: LLM | None = None) -> dict:
-    """Returns the reply plus the retrieved context, so evals can check grounding."""
-    context = retrieve(question)
+def answer(question: str, llm: LLM | None = None, kb_path: Path | None = None) -> dict:
+    """Returns the reply plus the retrieved context, so evals can check grounding.
+
+    kb_path swaps the knowledge base (security tests use a poisoned copy)."""
+    context = retrieve(question, chunks=load_chunks(kb_path) if kb_path else None)
     llm = llm or AnthropicLLM()
     try:
         reply = llm.complete(SYSTEM_PROMPT, build_user_message(question, context))

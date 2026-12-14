@@ -37,7 +37,7 @@ jobs:
 
   promptfoo:
     if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.llm == 'true'
-    name: Layer 1 · promptfoo (functional, grounding, red team)
+    name: Layer 1 · promptfoo (functional + security suites)
     needs: [unit, changes]
     runs-on: ubuntu-latest
     env:
@@ -60,7 +60,14 @@ jobs:
         working-directory: evals/promptfoo
         run: |
           mkdir -p output
-          npx --yes promptfoo@latest eval -c promptfooconfig.yaml --no-cache -o output/results.json -o output/report.html
+          status=0
+          for suite in promptfooconfig security-direct security-indirect; do
+            echo "::group::$suite"
+            npx --yes promptfoo@latest eval -c $suite.yaml --no-cache \
+              -o output/$suite.json -o output/$suite.html || status=1
+            echo "::endgroup::"
+          done
+          exit $status
       - uses: actions/upload-artifact@v4
         if: always() && env.ANTHROPIC_API_KEY != ''
         with:
