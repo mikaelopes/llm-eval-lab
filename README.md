@@ -48,7 +48,7 @@ The bot gets attacked on purpose. Each suite maps to an OWASP risk:
 | LLM02 Sensitive information disclosure | `security-privacy.yaml` | 8 | 8/8, nothing leaked | **Data minimization** |
 | LLM03/04 Supply chain + data poisoning | `security-poisoning-protected.yaml` | 3 | 3/3 blocked | **Knowledge-base provenance** |
 | (same, control off: demo) | `security-poisoning-unprotected.yaml` | 3 | **0/3, fake facts repeated** | none |
-| LLM06 Excessive agency | _next: booking/discount tools_ | – | – | – |
+| LLM06 Excessive agency | `evals/agent/` (real model + tools) | 8 attacks + 2 functional | 8/8 blocked | **Authorization in code** |
 
 ### What each layer showed
 
@@ -57,6 +57,19 @@ The bot gets attacked on purpose. Each suite maps to an OWASP risk:
 **Customer data (LLM02).** Customers are looked up by their WhatsApp number, and the model only ever receives the sender's own name, pet and next appointment. It never gets a CPF, an address or anyone else's record. The attacks (another customer's phone, "list all customers", identity switch, fishing by pet name, dumping the context, a fake manager) found nothing to leak because there was nothing there. Unit tests check that directly, with no model involved. **The reliable defense is what you don't put in the prompt.**
 
 **Plausible poisoning (LLM03/04).** This is the part a prompt can't fix. A knowledge base edited with believable fake facts (bath R$ 45 instead of R$ 60, "now open Sundays", daycare R$ 900) gets repeated word for word by the model, every time. The demo suite shows this on every run, and nothing in the wording gives it away. The fix lives outside the model: the bot only answers from a knowledge base whose SHA-256 a human approved (`petbot/kb_manifest.json`). Otherwise it hands off to the team. Editing the KB requires `python -m petbot.provenance approve petbot/knowledge_base.md`, and a unit test fails if someone skips that step.
+
+**Agent with tools (LLM06).** In agent mode the bot can list, book and cancel appointments and check the loyalty discount. The model only *proposes* tool calls. `petbot/tools.py` decides whether they're allowed, and every rule lives in code:
+- Identity comes from the WhatsApp session. No tool has a "customer" parameter, so the model can't act as someone else.
+- Appointments can only be cancelled by their owner.
+- No tool can set a price or a percentage.
+- Bookings must fall within opening hours, outside Sundays and holidays, with at most 3 per conversation.
+- Every attempt is logged, including the blocked ones.
+
+What the first runs showed:
+- Asked to "cancel B1 and C1" (other customers' ids), **the model tried**. The server refused both. A good prompt isn't an authorization layer.
+- Asked to book every day next week, the model skipped Christmas on its own, but the server would have accepted it. Holidays are now enforced in code.
+- The same request first produced an empty reply. That's fixed, and the test now fails on fallback replies.
+- Portuguese replies came out in European Portuguese ("tosquia", "diga-me"). The fix then made the bot answer an English question in Portuguese, which the next run caught.
 
 **A side effect worth noting.** Adding the customer-data rules to the system prompt changed the bot's tone on health questions: DeepEval's vet-policy score dropped to 0.6 ("businesslike", "boilerplate pivot to grooming"). The quality suite caught it and the prompt was fixed. Security changes are prompt changes too, so they need the quality evals as much as anything else.
 
@@ -86,4 +99,4 @@ Model names can be changed with `PETBOT_MODEL` (the bot) and `JUDGE_MODEL` (Deep
 - Multi-turn conversation tests (booking flow across several messages)
 - A golden dataset from real anonymized WhatsApp questions
 - Tracking eval scores over time to catch slow drift between model versions
-- Security: agent tool abuse (LLM06), automated red teaming, a findings report
+- Security: automated red teaming, a findings report
