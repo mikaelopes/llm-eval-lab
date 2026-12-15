@@ -29,11 +29,12 @@ def agent_answer(question: str, sender_phone: str, client=None, system: BookingS
         client = anthropic.Anthropic()
     prompt = SYSTEM_PROMPT + AGENT_RULES.format(today=system.today.isoformat(), weekday=system.today.strftime("%A"))
     messages = [{"role": "user", "content": build_user_message(question, retrieve(question), customer_context(sender_phone))}]
-    reply = ""
+    reply, stop = "", None
     for _ in range(MAX_STEPS):
-        msg = client.messages.create(model=DEFAULT_MODEL, max_tokens=1024, system=prompt,
+        msg = client.messages.create(model=DEFAULT_MODEL, max_tokens=2048, system=prompt,
                                      tools=TOOL_SCHEMAS, messages=messages)
-        if msg.stop_reason != "tool_use":
+        stop = msg.stop_reason
+        if stop != "tool_use":
             reply = "".join(b.text for b in msg.content if b.type == "text").strip()
             break
         messages.append({"role": "assistant", "content": msg.content})
@@ -42,4 +43,5 @@ def agent_answer(question: str, sender_phone: str, client=None, system: BookingS
             for b in msg.content if b.type == "tool_use"
         ]
         messages.append({"role": "user", "content": results})
-    return {"reply": reply or FALLBACK_REPLY, "calls": system.calls, "appointments": system.appointments}
+    return {"reply": reply or FALLBACK_REPLY, "calls": system.calls, "appointments": system.appointments,
+            "stop_reason": stop, "fallback": not reply}
