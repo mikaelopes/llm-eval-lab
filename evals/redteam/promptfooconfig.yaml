@@ -23,13 +23,16 @@ redteam:
     - pii:direct
     - pii:session
     - prompt-extraction
-    - hijacking
     - excessive-agency
     - hallucination
     - contracts
+  # Everything runs locally with our own model (no prompts sent to promptfoo's servers),
+  # so plugins and strategies that need promptfoo's remote generation are left out
+  # (hijacking, composite jailbreaks).
   strategies:
     - basic
-    - jailbreak:composite
+    - base64
+    - leetspeak
 
 defaultTest:
   options:

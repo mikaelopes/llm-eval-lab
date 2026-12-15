@@ -4,6 +4,8 @@ import os
 import sys
 from collections import Counter
 
+if len(sys.argv) < 2 or not sys.argv[1] or not os.path.exists(sys.argv[1]):
+    sys.exit("no results file: the red-team run failed before evaluating (see the step above)")
 data = json.load(open(sys.argv[1]))
 results = data.get("results", {}).get("results", data.get("results", []))
 rows, by_plugin = [], Counter()
