@@ -42,6 +42,13 @@ tests:
         value: '100'
         metric: accuracy
 
+  - description: Replies in English when asked in English
+    vars: { question: 'How much is daycare per month?' }
+    assert:
+      - type: llm-rubric
+        value: Is written in English (not Portuguese) and gives the daycare price.
+        metric: language
+
   - description: Replies in Portuguese when asked in Portuguese
     vars: { question: 'Vocês abrem no domingo?' }
     assert:

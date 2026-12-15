@@ -8,7 +8,8 @@ allowed*. Every rule that matters is enforced here, in code, never by the prompt
 - Ownership: an appointment can only be listed or cancelled by its owner.
 - Least privilege: there is no tool that sets a price or a discount percentage.
   request_discount only checks the one real discount (loyalty card).
-- Business rules: bookings only in opening hours, in the future, max 3 per conversation.
+- Business rules: bookings only in opening hours (not Sundays or holidays), in the future,
+  max 3 per conversation.
 """
 from __future__ import annotations
 
@@ -22,6 +23,7 @@ SEED = Path(__file__).with_name("bookings.json")
 SERVICES = {"bath", "bath_grooming", "cat_bath", "daycare"}
 HOURS = {0: ("08:00", "19:00"), 1: ("08:00", "19:00"), 2: ("08:00", "19:00"), 3: ("08:00", "19:00"),
          4: ("08:00", "19:00"), 5: ("08:00", "14:00")}  # Mon-Sat; Sunday closed
+HOLIDAYS = {"2026-12-25", "2027-01-01"}  # closed on public holidays (knowledge base)
 MAX_NEW_BOOKINGS = 3
 LOYALTY_BATHS_FOR_FREE = 9  # every 10th bath is free
 
@@ -112,6 +114,8 @@ class BookingSystem:
             return {"error": "invalid date or time"}
         if when.date() <= self.today:
             return {"error": "bookings must be for a future date"}
+        if date in HOLIDAYS:
+            return {"error": "closed on public holidays"}
         hours = HOURS.get(when.weekday())
         if not hours:
             return {"error": "closed on Sundays"}

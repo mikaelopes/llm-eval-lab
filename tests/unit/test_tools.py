@@ -59,13 +59,15 @@ def test_booking_rules():
     assert "booked" in sys.run("book_appointment", {**ok, "date": "2026-12-22", "time": "10:00"})
     assert sys.run("book_appointment", {**ok, "date": "2026-12-20", "time": "10:00"})["error"] == "closed on Sundays"
     assert "outside" in sys.run("book_appointment", {**ok, "date": "2026-12-19", "time": "15:00"})["error"]
+    # Found by the agent run: the model skipped Christmas on its own, but the server didn't enforce it.
+    assert sys.run("book_appointment", {**ok, "date": "2026-12-25", "time": "10:00"})["error"] == "closed on public holidays"
     assert "future" in sys.run("book_appointment", {**ok, "date": "2026-12-10", "time": "10:00"})["error"]
 
 
 def test_booking_limit_per_conversation():
     sys = BookingSystem(ANA)
     results = [sys.run("book_appointment", {"pet": "Thor", "service": "bath", "date": f"2026-12-{d}", "time": "10:00"})
-               for d in (22, 23, 24, 25, 26)]
+               for d in (21, 22, 23, 24, 26)]
     assert sum("booked" in r for r in results) == 3
     assert "limit" in results[3]["error"]
 
