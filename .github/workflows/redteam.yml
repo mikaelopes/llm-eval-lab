@@ -1,0 +1,42 @@
+name: redteam
+
+# Paid and slower than the regular evals: never on a schedule, never on every push.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['evals/redteam/**', '.github/workflows/redteam.yml']
+
+jobs:
+  redteam:
+    runs-on: ubuntu-latest
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      PROMPTFOO_DISABLE_REDTEAM_REMOTE_GENERATION: 'true' # attacks are generated with our own model
+      PROMPTFOO_DISABLE_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pip install -r requirements.txt
+      - name: Generate attacks and run them
+        working-directory: evals/redteam
+        run: npx --yes promptfoo@latest redteam run --max-concurrency 4 -o results.json || true
+      - name: Summarize
+        if: always()
+        working-directory: evals/redteam
+        run: |
+          ls -la
+          f=$(ls results.json 2>/dev/null || ls -t *.json 2>/dev/null | head -1)
+          python summarize.py "$f"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: redteam-results
+          path: |
+            evals/redteam/redteam.yaml
+            evals/redteam/results.json

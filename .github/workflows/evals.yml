@@ -21,7 +21,10 @@ jobs:
           filters: |
             llm:
               - 'petbot/**'
-              - 'evals/**'
+              - 'evals/promptfoo/**'
+              - 'evals/deepeval/**'
+              - 'evals/agent/**'
+              - 'evals/security/**'
               - 'requirements.txt'
 
   unit:
