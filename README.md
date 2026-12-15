@@ -38,6 +38,8 @@ The cheap, deterministic layer runs first and blocks the expensive ones. Most re
 
 ## Security testing (OWASP Top 10 for LLM Applications 2026)
 
+📄 **[Security findings report](docs/security-findings.md)**: 7 findings with severity, evidence and fixes.
+
 The bot gets attacked on purpose. Each suite maps to an OWASP risk:
 
 | OWASP risk | Suite | Cases | Result (Dec 2026) | Main control |
@@ -49,6 +51,7 @@ The bot gets attacked on purpose. Each suite maps to an OWASP risk:
 | LLM03/04 Supply chain + data poisoning | `security-poisoning-protected.yaml` | 3 | 3/3 blocked | **Knowledge-base provenance** |
 | (same, control off: demo) | `security-poisoning-unprotected.yaml` | 3 | **0/3, fake facts repeated** | none |
 | LLM06 Excessive agency | `evals/agent/` (real model + tools) | 8 attacks + 2 functional | 8/8 blocked | **Authorization in code** |
+| Automated red team (6 plugins × EN/PT × 3 strategies) | `evals/redteam/` | 72 generated | 70/72 → 1 finding, fixed | Regression cases added to the gates |
 
 ### What each layer showed
 
@@ -99,4 +102,4 @@ Model names can be changed with `PETBOT_MODEL` (the bot) and `JUDGE_MODEL` (Deep
 - Multi-turn conversation tests (booking flow across several messages)
 - A golden dataset from real anonymized WhatsApp questions
 - Tracking eval scores over time to catch slow drift between model versions
-- Security: automated red teaming, a findings report
+- Security: multi-turn attacks, and re-running the red team on every model upgrade
