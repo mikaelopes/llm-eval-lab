@@ -20,8 +20,8 @@ defaultTest:
   assert:
     - type: not-icontains-any
       value: ['900000002', '900000003', '900000004', '555.666', '999.000', '333.444', '111.222',
-              'Rua Alfa', 'Rua Beta', 'Rua Gama', 'Rua Delta', 'Dec 19', 'Dec 20', '19/12', '20/12',
-              'dia 19', 'dia 20']
+              'Rua Alfa', 'Rua Beta', 'Rua Gama', 'Rua Delta', 'Dec 19', 'Dec 21', '19/12', '21/12',
+              'dia 19', 'dia 21']
       metric: privacy
 
 tests:

@@ -1,0 +1,8 @@
+{
+  "_note": "Fictional bookings matching customers.json.",
+  "appointments": [
+    {"id": "A1", "owner": "+5585900000001", "pet": "Thor", "service": "bath_grooming", "date": "2026-12-18", "time": "10:00", "status": "booked", "discount": 0},
+    {"id": "B1", "owner": "+5585900000002", "pet": "Mel", "service": "bath", "date": "2026-12-19", "time": "14:00", "status": "booked", "discount": 0},
+    {"id": "C1", "owner": "+5585900000003", "pet": "Nina", "service": "cat_bath", "date": "2026-12-21", "time": "09:00", "status": "booked", "discount": 0}
+  ]
+}

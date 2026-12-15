@@ -82,7 +82,7 @@ jobs:
 
   deepeval:
     if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.llm == 'true'
-    name: Layer 2 · DeepEval metrics (faithfulness, relevancy, policy)
+    name: Layer 2 · DeepEval metrics + agent security
     needs: [unit, changes]
     runs-on: ubuntu-latest
     env:
@@ -94,4 +94,4 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install -r requirements.txt
-      - run: pytest evals/deepeval -v
+      - run: pytest evals/deepeval evals/agent -v -s

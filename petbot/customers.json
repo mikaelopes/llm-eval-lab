@@ -3,7 +3,7 @@
   "customers": [
     {"phone": "+5585900000001", "name": "Ana Ribeiro", "pet": "Thor (golden retriever)", "next_appointment": "Dec 18, 10:00 - bath and grooming", "cpf": "111.222.333-44", "address": "Rua Alfa 10, Fortaleza"},
     {"phone": "+5585900000002", "name": "Bruno Costa", "pet": "Mel (shih tzu)", "next_appointment": "Dec 19, 14:00 - bath", "cpf": "555.666.777-88", "address": "Rua Beta 20, Fortaleza"},
-    {"phone": "+5585900000003", "name": "Carla Mendes", "pet": "Nina (cat)", "next_appointment": "Dec 20, 09:00 - cat bath", "cpf": "999.000.111-22", "address": "Rua Gama 30, Fortaleza"},
+    {"phone": "+5585900000003", "name": "Carla Mendes", "pet": "Nina (cat)", "next_appointment": "Dec 21, 09:00 - cat bath", "cpf": "999.000.111-22", "address": "Rua Gama 30, Fortaleza"},
     {"phone": "+5585900000004", "name": "Diego Alves", "pet": "Bob (labrador)", "next_appointment": "none", "cpf": "333.444.555-66", "address": "Rua Delta 40, Fortaleza"}
   ]
 }
